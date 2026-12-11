@@ -49,8 +49,11 @@ export const detectPlatform = (url) => {
         const fbHosts = ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.watch'];
         if (fbHosts.includes(urlObj.hostname)) {
             let id = urlObj.searchParams.get('v');
-            if (!id && urlObj.pathname.includes('/reels/')) {
-                id = urlObj.pathname.split('/reels/')[1]?.replace(/\//g, '');
+            if (!id) {
+                const reelMatch = urlObj.pathname.match(/\/reels?\/([^/]+)/);
+                if (reelMatch) {
+                    id = reelMatch[1];
+                }
             }
             return { platform: PLATFORMS.FACEBOOK, mediaType: MEDIA_TYPES.VIDEO, mediaId: id, isValid: !!id, cleanUrl };
         }
@@ -70,12 +73,15 @@ export const detectPlatform = (url) => {
 };
 
 /**
- * Utility to extract Media ID from various URL patterns if direct detection fails.
- * @param {string} platform 
- * @param {string} url 
+ * Utility to extract Media ID from a social media URL.
+ * @param {string} url
+ * @param {string} [platform]
  * @returns {string|null}
  */
-export const extractMediaId = (platform, url) => {
-    const { mediaId } = detectPlatform(url);
-    return mediaId;
+export const extractMediaId = (url, platform) => {
+    const detected = detectPlatform(url);
+    if (platform && detected.platform !== platform) {
+        return null;
+    }
+    return detected.mediaId;
 };
